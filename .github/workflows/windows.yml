@@ -1,5 +1,7 @@
 name: Windows build
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: windows-latest
@@ -9,8 +11,15 @@ jobs:
         with:
           channel: stable
       - run: flutter pub get
-      - run: flutter build windows --release
-      - uses: actions/upload-artifact@v4
+      - if: github.ref_type != 'tag'
+        run: flutter build windows --release
+      - if: github.ref_type == 'tag'
+        shell: bash
+        run: |
+          flutter build windows --release --build-name=${GITHUB_REF_NAME#v}
+          cd build/windows/x64/runner/Release
+          7z a "$GITHUB_WORKSPACE/mathematicus-windows.zip" .
+      - if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
         with:
-          name: mathematicus-windows
-          path: build/windows/x64/runner/Release/
+          files: mathematicus-windows.zip
