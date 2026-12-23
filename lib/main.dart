@@ -1,3 +1,4 @@
+import 'updater.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
@@ -620,7 +621,7 @@ class _MathematicusAppState extends State<MathematicusApp> {
           brightness: Brightness.dark,
           colorSchemeSeed: seed,
         ),
-        home: const HomeScreen(),
+        home: const UpdateChecker(child: HomeScreen()),
       ),
     );
   }
