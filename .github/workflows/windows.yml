@@ -15,11 +15,23 @@ jobs:
         run: flutter build windows --release
       - if: github.ref_type == 'tag'
         shell: bash
+        run: flutter build windows --release --build-name=${GITHUB_REF_NAME#v}
+      - if: github.ref_type == 'tag'
+        shell: pwsh
         run: |
-          flutter build windows --release --build-name=${GITHUB_REF_NAME#v}
-          cd build/windows/x64/runner/Release
-          7z a "$GITHUB_WORKSPACE/mathematicus-windows.zip" .
+          $out = "build\windows\x64\runner\Release"
+          foreach ($dll in "msvcp140.dll","vcruntime140.dll","vcruntime140_1.dll") {
+            Copy-Item "$env:SystemRoot\System32\$dll" $out
+          }
+          choco install innosetup -y --no-progress
+          $iscc = Get-ChildItem "C:\Program Files*\Inno Setup *\ISCC.exe" | Select-Object -First 1
+          $version = $env:GITHUB_REF_NAME.TrimStart("v")
+          & $iscc.FullName "/DAppVersion=$version" installer\mathematicus.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Compress-Archive "$out\*" mathematicus-windows.zip
       - if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:
-          files: mathematicus-windows.zip
+          files: |
+            mathematicus-setup.exe
+            mathematicus-windows.zip
