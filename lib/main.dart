@@ -1,7 +1,10 @@
+import 'fun.dart';
 import 'updater.dart';
+import 'extra_learning_games.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+import 'dart:ui' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -34,7 +37,8 @@ enum TalasiaDomain {
   calculation('3. Calculation', Colors.blue),
   memory('4. Working Memory', Colors.purple),
   leerjaar2('5. 2de Leerjaar (Lagere School)', Colors.amber),
-  leerjaar3('6. 3de Leerjaar (Lagere School)', Colors.indigo);
+  leerjaar3('6. 3de Leerjaar (Lagere School)', Colors.indigo),
+  kidlo('7. Interactive Learning Games', Colors.deepOrange);
 
   final String title;
   final MaterialColor color;
@@ -61,7 +65,45 @@ enum MathTopic {
   bewerkingen1000('Bewerkingen tot 1000', 'Hoofdrekenen +, - tot 1000', Icons.exposure, TalasiaDomain.leerjaar3),
   maaltafels3('Maaltafels (×1–×10)', 'Vermenigvuldigen tot 100', Icons.close_fullscreen, TalasiaDomain.leerjaar3),
   breukenBasis('Breuken (½, ⅓, ¼)', 'Deel van een geheel', Icons.pie_chart, TalasiaDomain.leerjaar3),
-  kloklezen('Kloklezen (minuten)', 'Hoeveel minuten na het uur?', Icons.schedule, TalasiaDomain.leerjaar3);
+  kloklezen('Kloklezen (minuten)', 'Hoeveel minuten na het uur?', Icons.schedule, TalasiaDomain.leerjaar3),
+
+  // Interactive Learning Games — Batch 1
+  slamDunkMath('Slam Dunk Math', 'Shoot hoops with sums & differences', Icons.sports_basketball, TalasiaDomain.kidlo),
+  colorBySum('Color by Sum', 'Solve equations to color tiles', Icons.palette, TalasiaDomain.kidlo),
+  monsterTruckAdd('Monster Truck Add', 'Drive past gates with addition', Icons.local_shipping, TalasiaDomain.kidlo),
+  brickBreakerSub('Brick Subtraction', 'Clear bricks with subtraction', Icons.grid_view, TalasiaDomain.kidlo),
+  patternSort('Pattern Sort', 'Complete the repeating pattern', Icons.extension, TalasiaDomain.kidlo),
+
+  // Interactive Learning Games — Batch 2
+  fractionPizza('Fraction Pizza', 'Match shaded slices to fractions', Icons.pie_chart_outline, TalasiaDomain.kidlo),
+  placeValueBuilder('Place Value Builder', 'Combine tens & ones blocks', Icons.view_module, TalasiaDomain.kidlo),
+  skipCountTrain('Skip Count Train', 'Fill the missing step on the track', Icons.train, TalasiaDomain.kidlo),
+  clockHandsLab('Clock Hands Lab', 'Read minutes around the dial', Icons.access_time, TalasiaDomain.kidlo),
+  balancePairs('Balance Pairs', 'Make both sides equal', Icons.balance, TalasiaDomain.kidlo),
+
+  // Interactive Learning Games — Batch 3
+  tenFrameBuilder('Ten Frame Builder', 'Fill ten-frames to visualize sums', Icons.grid_on, TalasiaDomain.kidlo),
+  factorFactory('Factor Factory', 'Find factors that make the target', Icons.factory, TalasiaDomain.kidlo),
+  roundingRocket('Rounding Rocket', 'Round numbers to nearest 10', Icons.rocket_launch, TalasiaDomain.kidlo),
+  missingSignLab('Missing Sign Lab', 'Pick +, -, or × to complete facts', Icons.exposure_plus_1, TalasiaDomain.kidlo),
+  measurementRuler('Measurement Ruler', 'Estimate lengths in centimeters', Icons.straighten, TalasiaDomain.kidlo),
+
+  // Interactive Learning Games — Batch 4
+  evenOddSorter('Even or Odd Lab', 'Sort numbers into even and odd baskets', Icons.filter_2, TalasiaDomain.kidlo),
+  doubleTrouble('Double Trouble', 'Match numbers to their double', Icons.content_copy, TalasiaDomain.kidlo),
+  halfPipe('Half Pipe', 'Split even totals into equal halves', Icons.call_split, TalasiaDomain.kidlo),
+  numberNeighbors('Number Neighbors', 'Find before and after numbers', Icons.swap_horiz, TalasiaDomain.kidlo),
+  compareCroc('Hungry Crocodile', 'Pick <, =, or > between values', Icons.compare, TalasiaDomain.kidlo),
+  missingAddend('Missing Addend', 'Solve a + ? = c equations', Icons.help_outline, TalasiaDomain.kidlo),
+  factFamily('Fact Family Ring', 'Spot the related math fact', Icons.hub, TalasiaDomain.kidlo),
+  placeSwap('Place Swap', 'Swap tens and ones to match targets', Icons.sync_alt, TalasiaDomain.kidlo),
+  coinCounter('Coin Counter', 'Add coins to reach the target cents', Icons.monetization_on, TalasiaDomain.kidlo),
+  perimeterPath('Perimeter Path', 'Add side lengths around a rectangle', Icons.crop_square, TalasiaDomain.kidlo),
+  areaTiles('Area Tiles', 'Count rows × columns for area', Icons.grid_4x4, TalasiaDomain.kidlo),
+  timeJump('Time Jump', 'Add elapsed minutes on a clock', Icons.more_time, TalasiaDomain.kidlo),
+  estimateJar('Estimate Jar', 'Pick the closest quantity estimate', Icons.inventory_2, TalasiaDomain.kidlo),
+  chainReaction('Chain Reaction', 'Compute two-step mental math', Icons.auto_awesome, TalasiaDomain.kidlo),
+  logicGrid('Logic Sequence', 'Spot the arithmetic rule in a row', Icons.psychology_alt, TalasiaDomain.kidlo);
 
   final String title;
   final String subtitle;
@@ -97,15 +139,12 @@ enum StickerCategory {
 }
 
 enum StickerItem {
-  // Space
   rocket('🚀', 'Rocket', 3, StickerCategory.space),
   star('🌟', 'Super Star', 5, StickerCategory.space),
   ufo('🛸', 'UFO', 14, StickerCategory.space),
   planet('🪐', 'Saturn', 19, StickerCategory.space),
   astronaut('🧑‍🚀', 'Astronaut', 24, StickerCategory.space),
   comet('☄️', 'Comet', 28, StickerCategory.space),
-
-  // Animals
   dino('🦖', 'Math Dino', 8, StickerCategory.animals),
   cat('🐱', 'Clever Cat', 10, StickerCategory.animals),
   owl('🦉', 'Wise Owl', 18, StickerCategory.animals),
@@ -114,24 +153,18 @@ enum StickerItem {
   octopus('🐙', 'Octo Brain', 16, StickerCategory.animals),
   panda('🐼', 'Panda', 13, StickerCategory.animals),
   dragon('🐉', 'Dragon', 32, StickerCategory.animals),
-
-  // School & Math
   abacus('🧮', 'Abacus', 6, StickerCategory.school),
   ruler('📏', 'Ruler', 7, StickerCategory.school),
   pencil('✏️', 'Pencil', 4, StickerCategory.school),
   brain('🧠', 'Brainiac', 17, StickerCategory.school),
   bulb('💡', 'Bright Idea', 9, StickerCategory.school),
   books('📚', 'Book Stack', 12, StickerCategory.school),
-
-  // Treasures
   trophy('🏆', 'Golden Cup', 12, StickerCategory.treasures),
   crown('👑', 'Math Crown', 22, StickerCategory.treasures),
   diamond('💎', 'Diamond', 30, StickerCategory.treasures),
   medal('🥇', 'Gold Medal', 15, StickerCategory.treasures),
   gem('💠', 'Crystal', 20, StickerCategory.treasures),
   chest('🧰', 'Tool Box', 25, StickerCategory.treasures),
-
-  // Nature
   rainbow('🌈', 'Rainbow', 15, StickerCategory.nature),
   clover('🍀', 'Lucky Clover', 9, StickerCategory.nature),
   sunflower('🌻', 'Sunflower', 6, StickerCategory.nature),
@@ -147,51 +180,11 @@ enum StickerItem {
 }
 
 enum GiftBoxTier {
-  bronze(
-    'Bronze Gift',
-    '🎁',
-    8,
-    2,
-    1,
-    '1 sticker + 2 bonus stars',
-    Colors.brown,
-  ),
-  silver(
-    'Silver Gift',
-    '🎀',
-    14,
-    4,
-    1,
-    '1 sticker + 4 bonus stars',
-    Colors.blueGrey,
-  ),
-  gold(
-    'Gold Gift',
-    '👑',
-    22,
-    6,
-    2,
-    '2 stickers + 6 bonus stars',
-    Colors.amber,
-  ),
-  cosmic(
-    'Cosmic Vault',
-    '🌌',
-    32,
-    10,
-    2,
-    '2 stickers (Space/Treasures favored) + 10 bonus stars',
-    Colors.deepPurple,
-  ),
-  megaPack(
-    'Mega Party Pack',
-    '🎊',
-    45,
-    14,
-    3,
-    '3 stickers + 14 bonus stars',
-    Colors.pink,
-  );
+  bronze('Bronze Gift', '🎁', 8, 2, 1, '1 sticker + 2 bonus stars', Colors.brown),
+  silver('Silver Gift', '🎀', 14, 4, 1, '1 sticker + 4 bonus stars', Colors.blueGrey),
+  gold('Gold Gift', '👑', 22, 6, 2, '2 stickers + 6 bonus stars', Colors.amber),
+  cosmic('Cosmic Vault', '🌌', 32, 10, 2, '2 stickers (Space/Treasures favored) + 10 bonus stars', Colors.deepPurple),
+  megaPack('Mega Party Pack', '🎊', 45, 14, 3, '3 stickers + 14 bonus stars', Colors.pink);
 
   final String label;
   final String emoji;
@@ -211,51 +204,6 @@ enum GiftBoxTier {
   );
 }
 
-enum MiniGameItem {
-  balloonPop(
-    'Balloon Pop',
-    'Pop the bubble with the right answer before time runs out!',
-    '🎈',
-    10,
-    Colors.pink,
-  ),
-  speedBlitz(
-    'Speed Blitz',
-    '30-second rapid-fire math arcade with combo multipliers!',
-    '⚡',
-    15,
-    Colors.amber,
-  ),
-  memoryGrid(
-    'Memory Pairs',
-    'Classic CD-ROM style card matching: sum ↔ answer!',
-    '🃏',
-    20,
-    Colors.teal,
-  ),
-  balanceScale(
-    'Balance Scale',
-    'Pick the missing weight so both sides stay equal!',
-    '⚖️',
-    18,
-    Colors.blue,
-  ),
-  targetChain(
-    'Target Chain',
-    'Hit the exact target total by chaining operations!',
-    '🎯',
-    24,
-    Colors.deepPurple,
-  );
-
-  final String title;
-  final String description;
-  final String emoji;
-  final int cost;
-  final MaterialColor color;
-  const MiniGameItem(this.title, this.description, this.emoji, this.cost, this.color);
-}
-
 class TopicStats {
   int good = 0;
   int bad = 0;
@@ -272,8 +220,6 @@ class RewardStore extends ChangeNotifier {
   int giftsOpened = 0;
   final Set<RewardBadge> unlockedBadges = {};
   final Set<StickerItem> ownedStickers = {};
-  final Set<MiniGameItem> ownedGames = {};
-  final Map<MiniGameItem, int> highScores = {};
   final List<RewardBadge> _pendingAnnouncements = [];
   final Random _random = Random();
 
@@ -301,25 +247,6 @@ class RewardStore extends ChangeNotifier {
 
     _evaluateBadges(progress);
     notifyListeners();
-  }
-
-  void awardMiniGameStars(MiniGameItem game, int score, int bonusStars) {
-    final prev = highScores[game] ?? 0;
-    if (score > prev) highScores[game] = score;
-    stars += bonusStars;
-    spendableStars += bonusStars;
-    _checkStarBadges();
-    notifyListeners();
-  }
-
-  bool buyMiniGame(MiniGameItem game) {
-    if (ownedGames.contains(game) || spendableStars < game.cost) {
-      return false;
-    }
-    spendableStars -= game.cost;
-    ownedGames.add(game);
-    notifyListeners();
-    return true;
   }
 
   bool buySticker(StickerItem sticker) {
@@ -518,14 +445,13 @@ class _MathematicusAppState extends State<MathematicusApp> {
     _rewards.addListener(_onStateChanged);
   }
 
-  static const _saveKey = 'mathematicus_save';
+  static const _saveKey = 'discere_save';
 
   void _onStateChanged() {
     _save();
     setState(() {});
   }
 
-  // Enums are saved by their code name (toString), so reordering them is safe.
   T? _find<T>(List<T> values, Object? key) {
     for (final v in values) {
       if (v.toString() == key) return v;
@@ -545,8 +471,6 @@ class _MathematicusAppState extends State<MathematicusApp> {
       'gifts': _rewards.giftsOpened,
       'badges': _rewards.unlockedBadges.map((e) => '$e').toList(),
       'stickers': _rewards.ownedStickers.map((e) => '$e').toList(),
-      'games': _rewards.ownedGames.map((e) => '$e').toList(),
-      'scores': {for (final e in _rewards.highScores.entries) '${e.key}': e.value},
       'topics': {
         for (final t in MathTopic.values)
           '$t': [_progress.statsFor(t).good, _progress.statsFor(t).bad],
@@ -569,12 +493,6 @@ class _MathematicusAppState extends State<MathematicusApp> {
       _rewards.giftsOpened = data['gifts'] as int? ?? 0;
       _rewards.unlockedBadges.addAll(_findAll(RewardBadge.values, data['badges']));
       _rewards.ownedStickers.addAll(_findAll(StickerItem.values, data['stickers']));
-      _rewards.ownedGames.addAll(_findAll(MiniGameItem.values, data['games']));
-      final scores = data['scores'] as Map<String, dynamic>? ?? {};
-      for (final game in MiniGameItem.values) {
-        final score = scores['$game'] as int?;
-        if (score != null) _rewards.highScores[game] = score;
-      }
       final topics = data['topics'] as Map<String, dynamic>? ?? {};
       for (final topic in MathTopic.values) {
         final counts = topics['$topic'] as List?;
@@ -611,15 +529,19 @@ class _MathematicusAppState extends State<MathematicusApp> {
         title: 'Mathematicus',
         debugShowCheckedModeBanner: false,
         themeMode: _settings.themeMode,
-        theme: ThemeData(
-          useMaterial3: true,
-          brightness: Brightness.light,
-          colorSchemeSeed: seed,
+        theme: funTheme(seed, Brightness.light),
+        darkTheme: funTheme(seed, Brightness.dark),
+        scrollBehavior: const MaterialScrollBehavior().copyWith(
+          dragDevices: PointerDeviceKind.values.toSet(),
         ),
-        darkTheme: ThemeData(
-          useMaterial3: true,
-          brightness: Brightness.dark,
-          colorSchemeSeed: seed,
+        builder: (context, child) => ColoredBox(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 800),
+              child: child,
+            ),
+          ),
         ),
         home: const UpdateChecker(child: HomeScreen()),
       ),
@@ -770,15 +692,40 @@ class HomeScreen extends StatelessWidget {
     return isDark ? color.shade200 : color.shade800;
   }
 
-  void _launchMiniGame(BuildContext context, MiniGameItem game) {
-    final Widget screen = switch (game) {
-      MiniGameItem.balloonPop => const BalloonPopGameScreen(),
-      MiniGameItem.speedBlitz => const SpeedBlitzGameScreen(),
-      MiniGameItem.memoryGrid => const MemoryPairsGameScreen(),
-      MiniGameItem.balanceScale => const BalanceScaleGameScreen(),
-      MiniGameItem.targetChain => const TargetChainGameScreen(),
+  Widget _screenForTopic(MathTopic topic) {
+    return switch (topic) {
+      MathTopic.slamDunkMath => const SlamDunkGameScreen(),
+      MathTopic.colorBySum => const ColorBySumGameScreen(),
+      MathTopic.monsterTruckAdd => const MonsterTruckAddScreen(),
+      MathTopic.brickBreakerSub => const BrickSubGameScreen(),
+      MathTopic.patternSort => const PatternSortGameScreen(),
+      MathTopic.fractionPizza => const FractionPizzaScreen(),
+      MathTopic.placeValueBuilder => const PlaceValueBuilderScreen(),
+      MathTopic.skipCountTrain => const SkipCountTrainScreen(),
+      MathTopic.clockHandsLab => const ClockHandsLabScreen(),
+      MathTopic.balancePairs => const BalancePairsScreen(),
+      MathTopic.tenFrameBuilder => const TenFrameBuilderScreen(),
+      MathTopic.factorFactory => const FactorFactoryScreen(),
+      MathTopic.roundingRocket => const RoundingRocketScreen(),
+      MathTopic.missingSignLab => const MissingSignLabScreen(),
+      MathTopic.measurementRuler => const MeasurementRulerScreen(),
+      MathTopic.evenOddSorter => const EvenOddSorterScreen(),
+      MathTopic.doubleTrouble => const DoubleTroubleScreen(),
+      MathTopic.halfPipe => const HalfPipeScreen(),
+      MathTopic.numberNeighbors => const NumberNeighborsScreen(),
+      MathTopic.compareCroc => const CompareCrocScreen(),
+      MathTopic.missingAddend => const MissingAddendScreen(),
+      MathTopic.factFamily => const FactFamilyScreen(),
+      MathTopic.placeSwap => const PlaceSwapScreen(),
+      MathTopic.coinCounter => const CoinCounterScreen(),
+      MathTopic.perimeterPath => const PerimeterPathScreen(),
+      MathTopic.areaTiles => const AreaTilesScreen(),
+      MathTopic.timeJump => const TimeJumpScreen(),
+      MathTopic.estimateJar => const EstimateJarScreen(),
+      MathTopic.chainReaction => const ChainReactionScreen(),
+      MathTopic.logicGrid => const LogicGridScreen(),
+      _ => QuizScreen(topic: topic),
     };
-    Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
   }
 
   void _openRewardsSheet(BuildContext context, {int initialTab = 0}) {
@@ -791,7 +738,7 @@ class HomeScreen extends StatelessWidget {
       showDragHandle: true,
       builder: (sheetContext) {
         return DefaultTabController(
-          length: 4,
+          length: 3,
           initialIndex: initialTab,
           child: StatefulBuilder(
             builder: (context, setSheetState) {
@@ -810,22 +757,16 @@ class HomeScreen extends StatelessWidget {
                   children: [
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Row(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Level ${rewards.level} • ${rewards.stars} Total Stars',
-                                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-                                ),
-                                Text(
-                                  'Spendable: ★ ${rewards.spendableStars}  •  Games: ${rewards.ownedGames.length}/${MiniGameItem.values.length}  •  Stickers: ${rewards.ownedStickers.length}/${StickerItem.values.length}',
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                              ],
-                            ),
+                          Text(
+                            'Level ${rewards.level} • ${rewards.stars} Total Stars',
+                            style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                          ),
+                          Text(
+                            'Spendable: ★ ${rewards.spendableStars}  •  Stickers: ${rewards.ownedStickers.length}/${StickerItem.values.length}',
+                            style: Theme.of(context).textTheme.bodySmall,
                           ),
                         ],
                       ),
@@ -837,9 +778,7 @@ class HomeScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     const TabBar(
-                      isScrollable: true,
                       tabs: [
-                        Tab(icon: Icon(Icons.sports_esports_outlined), text: 'Mini-Games'),
                         Tab(icon: Icon(Icons.emoji_events_outlined), text: 'Badges'),
                         Tab(icon: Icon(Icons.sticky_note_2_outlined), text: 'Stickers'),
                         Tab(icon: Icon(Icons.card_giftcard_outlined), text: 'Gifts'),
@@ -848,61 +787,6 @@ class HomeScreen extends StatelessWidget {
                     Expanded(
                       child: TabBarView(
                         children: [
-                          // Tab 1: Mini-Games Arcade Shop (5 games)
-                          ListView(
-                            padding: const EdgeInsets.all(16),
-                            children: MiniGameItem.values.map((game) {
-                              final owned = rewards.ownedGames.contains(game);
-                              final canAfford = rewards.spendableStars >= game.cost;
-                              final best = rewards.highScores[game];
-
-                              return Card(
-                                margin: const EdgeInsets.only(bottom: 12),
-                                color: _domainCardColor(context, game.color),
-                                child: ListTile(
-                                  contentPadding: const EdgeInsets.all(14),
-                                  leading: CircleAvatar(
-                                    radius: 26,
-                                    backgroundColor: game.color.shade200,
-                                    child: Text(game.emoji, style: const TextStyle(fontSize: 26)),
-                                  ),
-                                  title: Text(game.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                                  subtitle: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      const SizedBox(height: 4),
-                                      Text(game.description),
-                                      if (best != null)
-                                        Padding(
-                                          padding: const EdgeInsets.only(top: 4),
-                                          child: Text(
-                                            'Best score: $best',
-                                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                  trailing: owned
-                                      ? FilledButton.icon(
-                                          icon: const Icon(Icons.play_arrow_rounded),
-                                          label: const Text('Play'),
-                                          onPressed: () {
-                                            Navigator.pop(sheetContext);
-                                            _launchMiniGame(context, game);
-                                          },
-                                        )
-                                      : FilledButton.tonal(
-                                          onPressed: canAfford
-                                              ? () => refresh(() => rewards.buyMiniGame(game))
-                                              : null,
-                                          child: Text('Buy ★ ${game.cost}'),
-                                        ),
-                                ),
-                              );
-                            }).toList(),
-                          ),
-
-                          // Tab 2: Badges
                           ListView(
                             padding: const EdgeInsets.all(16),
                             children: RewardBadge.values.map((badge) {
@@ -925,8 +809,6 @@ class HomeScreen extends StatelessWidget {
                               );
                             }).toList(),
                           ),
-
-                          // Tab 3: Sticker Shop & Album
                           Column(
                             children: [
                               SingleChildScrollView(
@@ -980,10 +862,7 @@ class HomeScreen extends StatelessWidget {
                                             Text(sticker.emoji, style: const TextStyle(fontSize: 36)),
                                             const SizedBox(height: 4),
                                             Text(sticker.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                                            Text(
-                                              sticker.category.label,
-                                              style: Theme.of(context).textTheme.labelSmall,
-                                            ),
+                                            Text(sticker.category.label, style: Theme.of(context).textTheme.labelSmall),
                                             const SizedBox(height: 6),
                                             if (owned)
                                               Chip(
@@ -992,9 +871,7 @@ class HomeScreen extends StatelessWidget {
                                               )
                                             else
                                               FilledButton.tonal(
-                                                onPressed: canAfford
-                                                    ? () => refresh(() => rewards.buySticker(sticker))
-                                                    : null,
+                                                onPressed: canAfford ? () => refresh(() => rewards.buySticker(sticker)) : null,
                                                 child: Text('Buy ★ ${sticker.cost}'),
                                               ),
                                           ],
@@ -1006,8 +883,6 @@ class HomeScreen extends StatelessWidget {
                               ),
                             ],
                           ),
-
-                          // Tab 4: Mystery Gift Boxes (5 tiers)
                           ListView(
                             padding: const EdgeInsets.all(16),
                             children: [
@@ -1144,19 +1019,11 @@ class HomeScreen extends StatelessWidget {
             MathematicusLogoBadge(size: 32),
             SizedBox(width: 10),
             Flexible(
-              child: Text(
-                'Mathematicus — Talasia Curriculum',
-                overflow: TextOverflow.ellipsis,
-              ),
+              child: Text('Mathematicus — Talasia Curriculum', overflow: TextOverflow.ellipsis),
             ),
           ],
         ),
         actions: [
-          IconButton(
-            tooltip: 'Mini-Games Arcade',
-            icon: const Icon(Icons.sports_esports_outlined),
-            onPressed: () => _openRewardsSheet(context, initialTab: 0),
-          ),
           IconButton(
             tooltip: 'Rewards, Stickers & Gifts',
             icon: Badge(
@@ -1164,7 +1031,7 @@ class HomeScreen extends StatelessWidget {
               label: Text('${rewards.unlockedBadges.length + rewards.ownedStickers.length}'),
               child: const Icon(Icons.card_giftcard_outlined),
             ),
-            onPressed: () => _openRewardsSheet(context, initialTab: 2),
+            onPressed: () => _openRewardsSheet(context, initialTab: 1),
           ),
           IconButton(
             tooltip: 'Themes & Dark Mode',
@@ -1176,6 +1043,11 @@ class HomeScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16.0),
         children: [
+          Buddy(
+            mood: rewards.currentStreak >= 5 ? Mood.happy : Mood.hello,
+            message: rewards.currentStreak >= 5 ? 'Wow, ${rewards.currentStreak} in a row!' : 'Hi, I am Pip! Pick a lesson!',
+          ),
+          const SizedBox(height: 12),
           Card(
             elevation: 2,
             color: theme.colorScheme.primaryContainer.withValues(alpha: isDark ? 0.55 : 0.7),
@@ -1198,17 +1070,15 @@ class HomeScreen extends StatelessWidget {
                               style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                             ),
                             Text(
-                              'Streak: ${rewards.currentStreak} • Games: ${rewards.ownedGames.length}/${MiniGameItem.values.length} • Stickers: ${rewards.ownedStickers.length}/${StickerItem.values.length}',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
+                              'Streak: ${rewards.currentStreak} • Stickers: ${rewards.ownedStickers.length}/${StickerItem.values.length}',
+                              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                             ),
                           ],
                         ),
                       ),
                       TextButton(
                         onPressed: () => _openRewardsSheet(context, initialTab: 0),
-                        child: const Text('Arcade'),
+                        child: const Text('Badges'),
                       ),
                     ],
                   ),
@@ -1217,9 +1087,7 @@ class HomeScreen extends StatelessWidget {
                     Wrap(
                       spacing: 6,
                       runSpacing: 4,
-                      children: rewards.ownedStickers
-                          .map((s) => Text(s.emoji, style: const TextStyle(fontSize: 22)))
-                          .toList(),
+                      children: rewards.ownedStickers.map((s) => Text(s.emoji, style: const TextStyle(fontSize: 22))).toList(),
                     ),
                   ],
                   const SizedBox(height: 8),
@@ -1233,19 +1101,6 @@ class HomeScreen extends StatelessWidget {
                     isHero: true,
                     label: 'Overall Average (Avg of All Averages)',
                     trailingText: '$overallPct  •  ${store.totalGood}✓ / ${store.totalBad}✗',
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      _LegendDot(color: Colors.green.shade600, text: 'Good (${store.totalGood})'),
-                      const SizedBox(width: 16),
-                      _LegendDot(color: Colors.red.shade500, text: 'Bad (${store.totalBad})'),
-                      const SizedBox(width: 16),
-                      _LegendDot(
-                        color: isDark ? Colors.white24 : Colors.grey.shade300,
-                        text: 'No data',
-                      ),
-                    ],
                   ),
                 ],
               ),
@@ -1274,56 +1129,47 @@ class HomeScreen extends StatelessWidget {
                       ? 'No answers yet'
                       : '${(stats.accuracy * 100).round()}% (${stats.good}✓ / ${stats.bad}✗)';
 
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    color: _domainCardColor(context, domain.color),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => QuizScreen(topic: topic)),
-                        );
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.all(12.0),
-                        child: Column(
-                          children: [
-                            Row(
-                              children: [
-                                CircleAvatar(
-                                  backgroundColor: domain.color.shade200,
-                                  foregroundColor: domain.color.shade900,
-                                  child: Icon(topic.icon),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        topic.title,
-                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                                      ),
-                                      Text(
-                                        topic.subtitle,
-                                        style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-                                      ),
-                                    ],
+                  return Bouncy(
+                    child: Card(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      color: _domainCardColor(context, domain.color),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _screenForTopic(topic))),
+                        child: Padding(
+                          padding: const EdgeInsets.all(12.0),
+                          child: Column(
+                            children: [
+                              Row(
+                                children: [
+                                  CircleAvatar(
+                                    backgroundColor: domain.color.shade200,
+                                    foregroundColor: domain.color.shade900,
+                                    child: Icon(topic.icon),
                                   ),
-                                ),
-                                const Icon(Icons.play_arrow_rounded),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            GoodBadProgressBar(
-                              good: stats.good,
-                              bad: stats.bad,
-                              height: 9,
-                              label: 'Good vs Bad average',
-                              trailingText: avgText,
-                            ),
-                          ],
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(topic.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                                        Text(topic.subtitle, style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+                                      ],
+                                    ),
+                                  ),
+                                  const Icon(Icons.play_arrow_rounded),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              GoodBadProgressBar(
+                                good: stats.good,
+                                bad: stats.bad,
+                                height: 9,
+                                label: 'Good vs Bad average',
+                                trailingText: avgText,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -1339,170 +1185,110 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _LegendDot extends StatelessWidget {
-  final Color color;
-  final String text;
-  const _LegendDot({required this.color, required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 12,
-          height: 12,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 6),
-        Text(text, style: const TextStyle(fontSize: 12)),
-      ],
-    );
+void _recordLearningResult(BuildContext context, MathTopic topic, bool isCorrect) {
+  final state = AppScope.of(context);
+  state.progress.recordAnswer(topic, isCorrect: isCorrect);
+  state.rewards.recordResult(isCorrect: isCorrect, progress: state.progress);
+  final unlocked = state.rewards.consumeAnnouncements();
+  if (unlocked.isNotEmpty) {
+    final names = unlocked.map((b) => b.title).join(', ');
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(SnackBar(behavior: SnackBarBehavior.floating, content: Text('Badge unlocked: $names')));
   }
 }
 
-// ---------------------------------------------------------------------------
-// MINI-GAME 1: BALLOON POP
-// ---------------------------------------------------------------------------
-class BalloonPopGameScreen extends StatefulWidget {
-  const BalloonPopGameScreen({super.key});
-
+class SlamDunkGameScreen extends StatefulWidget {
+  const SlamDunkGameScreen({super.key});
   @override
-  State<BalloonPopGameScreen> createState() => _BalloonPopGameScreenState();
+  State<SlamDunkGameScreen> createState() => _SlamDunkGameScreenState();
 }
 
-class _BalloonPopGameScreenState extends State<BalloonPopGameScreen> {
-  final Random _random = Random();
-  Timer? _timer;
-  int _secondsLeft = 30;
-  int _score = 0;
-  bool _finished = false;
-
+class _SlamDunkGameScreenState extends State<SlamDunkGameScreen> {
+  final _rng = Random();
+  int _round = 1, _score = 0, _answer = 0;
+  static const _maxRounds = 6;
   String _prompt = '';
-  int _answer = 0;
-  List<int> _options = [];
-  bool _awarded = false;
+  List<int> _hoops = [];
+  bool _done = false;
 
   @override
   void initState() {
     super.initState();
-    _nextRound();
-    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) return;
-      setState(() {
-        _secondsLeft--;
-        if (_secondsLeft <= 0) {
-          _finished = true;
-          t.cancel();
-        }
-      });
-    });
+    _next();
   }
 
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  void _nextRound() {
-    final a = _random.nextInt(10) + 1;
-    final b = _random.nextInt(10) + 1;
-    final isMul = _random.nextBool();
-    if (isMul) {
-      _prompt = '$a × $b = ?';
-      _answer = a * b;
+  void _next() {
+    final a = _rng.nextInt(15) + 3;
+    final b = _rng.nextInt(12) + 2;
+    if (_rng.nextBool()) {
+      _prompt = '$a + $b';
+      _answer = a + b;
     } else {
-      _prompt = '${a * 2} + ${b * 2} = ?';
-      _answer = (a + b) * 2;
+      final hi = max(a, b);
+      final lo = min(a, b);
+      _prompt = '$hi - $lo';
+      _answer = hi - lo;
     }
-
     final set = <int>{_answer};
-    while (set.length < 6) {
-      final offset = _random.nextInt(11) - 5;
-      final candidate = _answer + offset;
-      if (candidate > 0) set.add(candidate);
+    while (set.length < 4) {
+      final c = _answer + _rng.nextInt(9) - 4;
+      if (c >= 0) set.add(c);
     }
-    _options = set.toList()..shuffle(_random);
+    _hoops = set.toList()..shuffle(_rng);
   }
 
-  void _pop(int choice) {
-    if (_finished) return;
+  void _shoot(int choice) {
+    if (_done) return;
+    final ok = choice == _answer;
+    _recordLearningResult(context, MathTopic.slamDunkMath, ok);
     setState(() {
-      if (choice == _answer) {
-        _score += 10;
-        _nextRound();
+      if (ok) _score += 15;
+      if (_round >= _maxRounds) {
+        _done = true;
       } else {
-        _score = max(0, _score - 3);
+        _round++;
+        _next();
       }
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_finished && !_awarded) {
-      _awarded = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        final bonus = max(1, _score ~/ 20);
-        AppScope.of(context).rewards.awardMiniGameStars(MiniGameItem.balloonPop, _score, bonus);
-      });
-    }
-
     return Scaffold(
-      appBar: AppBar(title: const Text('🎈 Balloon Pop')),
+      appBar: AppBar(title: const Text('🏀 Slam Dunk Math')),
       body: Padding(
         padding: const EdgeInsets.all(24),
-        child: _finished
+        child: _done
             ? Center(
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('🎈 Time Up!', style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 12),
-                    Text('Score: $_score', style: const TextStyle(fontSize: 24)),
-                    const SizedBox(height: 8),
-                    Text('Bonus earned: ★ ${max(1, _score ~/ 20)}'),
-                    const SizedBox(height: 24),
-                    FilledButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Back to Arcade'),
-                    ),
+                    Text('Score: $_score', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 16),
+                    FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Back to Lessons')),
                   ],
                 ),
               )
             : Column(
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('Time: ${_secondsLeft}s', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                      Text('Score: $_score', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                    ],
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Round $_round/$_maxRounds'), Text('Score: $_score')]),
+                  const Spacer(),
+                  Text(_prompt, style: const TextStyle(fontSize: 44, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 28),
+                  GridView.count(
+                    shrinkWrap: true,
+                    crossAxisCount: 2,
+                    mainAxisSpacing: 14,
+                    crossAxisSpacing: 14,
+                    children: _hoops
+                        .map((h) => FilledButton.tonal(
+                              onPressed: () => _shoot(h),
+                              child: Text('🏀 $h', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                            ))
+                        .toList(),
                   ),
-                  const SizedBox(height: 32),
-                  Text(_prompt, style: const TextStyle(fontSize: 36, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 32),
-                  Expanded(
-                    child: GridView.count(
-                      crossAxisCount: 3,
-                      mainAxisSpacing: 16,
-                      crossAxisSpacing: 16,
-                      children: _options.map((val) {
-                        return InkWell(
-                          borderRadius: BorderRadius.circular(60),
-                          onTap: () => _pop(val),
-                          child: CircleAvatar(
-                            backgroundColor: Colors.pink.shade300,
-                            child: Text(
-                              '$val',
-                              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Colors.white),
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
+                  const Spacer(),
                 ],
               ),
       ),
@@ -1510,320 +1296,334 @@ class _BalloonPopGameScreenState extends State<BalloonPopGameScreen> {
   }
 }
 
-// ---------------------------------------------------------------------------
-// MINI-GAME 2: SPEED BLITZ
-// ---------------------------------------------------------------------------
-class SpeedBlitzGameScreen extends StatefulWidget {
-  const SpeedBlitzGameScreen({super.key});
-
+class ColorBySumGameScreen extends StatefulWidget {
+  const ColorBySumGameScreen({super.key});
   @override
-  State<SpeedBlitzGameScreen> createState() => _SpeedBlitzGameScreenState();
+  State<ColorBySumGameScreen> createState() => _ColorBySumGameScreenState();
 }
 
-class _SpeedBlitzGameScreenState extends State<SpeedBlitzGameScreen> {
-  final Random _random = Random();
-  Timer? _timer;
-  int _secondsLeft = 30;
-  int _score = 0;
-  int _combo = 1;
-  bool _finished = false;
-  bool _awarded = false;
+class _ColorBySumGameScreenState extends State<ColorBySumGameScreen> {
+  final _rng = Random();
+  static const _palette = [Colors.red, Colors.blue, Colors.amber, Colors.green];
+  late List<int> _targets;
+  late List<Color?> _painted;
+  int _activeIndex = 0, _score = 0;
 
-  String _prompt = '';
-  int _answer = 0;
+  @override
+  void initState() {
+    super.initState();
+    _targets = List.generate(6, (_) => _rng.nextInt(14) + 4);
+    _painted = List.filled(6, null);
+  }
+
+  void _pickColor(int paletteIdx) {
+    final targetColor = _palette[_targets[_activeIndex] % _palette.length];
+    final ok = _palette[paletteIdx] == targetColor;
+    _recordLearningResult(context, MathTopic.colorBySum, ok);
+    setState(() {
+      if (ok) {
+        _painted[_activeIndex] = targetColor;
+        _score += 15;
+        final nextUnpainted = _painted.indexWhere((c) => c == null);
+        if (nextUnpainted != -1) _activeIndex = nextUnpainted;
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final complete = _painted.every((c) => c != null);
+    final a = _targets[_activeIndex] ~/ 2;
+    final b = _targets[_activeIndex] - a;
+    return Scaffold(
+      appBar: AppBar(title: const Text('🎨 Color by Sum')),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            Text(
+              complete ? 'Masterpiece Complete! Score: $_score' : 'Solve: $a + $b = ${_targets[_activeIndex]}',
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 18),
+            Expanded(
+              child: GridView.builder(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 12, crossAxisSpacing: 12),
+                itemCount: 6,
+                itemBuilder: (context, i) => InkWell(
+                  onTap: () => setState(() => _activeIndex = i),
+                  child: Card(
+                    color: _painted[i] ?? Colors.grey.shade200,
+                    shape: RoundedRectangleBorder(
+                      side: BorderSide(width: i == _activeIndex ? 4 : 1, color: Colors.black54),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Center(child: Text('${_targets[i]}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold))),
+                  ),
+                ),
+              ),
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: List.generate(
+                _palette.length,
+                (i) => ElevatedButton(
+                  style: ElevatedButton.styleFrom(backgroundColor: _palette[i], minimumSize: const Size(64, 52)),
+                  onPressed: complete ? null : () => _pickColor(i),
+                  child: const SizedBox.shrink(),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class MonsterTruckAddScreen extends StatefulWidget {
+  const MonsterTruckAddScreen({super.key});
+  @override
+  State<MonsterTruckAddScreen> createState() => _MonsterTruckAddScreenState();
+}
+
+class _MonsterTruckAddScreenState extends State<MonsterTruckAddScreen> {
+  final _rng = Random();
+  int _gate = 0, _score = 0, _answer = 0;
+  static const _goal = 6;
+  String _eq = '';
   List<int> _choices = [];
 
   @override
   void initState() {
     super.initState();
-    _nextQuestion();
-    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) return;
-      setState(() {
-        _secondsLeft--;
-        if (_secondsLeft <= 0) {
-          _finished = true;
-          t.cancel();
-        }
-      });
-    });
+    _next();
   }
 
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  void _nextQuestion() {
-    final op = _random.nextInt(3);
-    if (op == 0) {
-      final a = _random.nextInt(25) + 5;
-      final b = _random.nextInt(25) + 5;
-      _prompt = '$a + $b';
-      _answer = a + b;
-    } else if (op == 1) {
-      final a = _random.nextInt(30) + 15;
-      final b = _random.nextInt(a);
-      _prompt = '$a - $b';
-      _answer = a - b;
-    } else {
-      final a = _random.nextInt(10) + 1;
-      final b = _random.nextInt(10) + 1;
-      _prompt = '$a × $b';
-      _answer = a * b;
+  void _next() {
+    final a = _rng.nextInt(30) + 10;
+    final b = _rng.nextInt(25) + 5;
+    _eq = '$a + $b';
+    _answer = a + b;
+    final s = <int>{_answer};
+    while (s.length < 4) {
+      s.add(_answer + _rng.nextInt(15) - 7);
     }
-
-    final set = <int>{_answer};
-    while (set.length < 4) {
-      final candidate = _answer + (_random.nextInt(9) - 4);
-      if (candidate >= 0) set.add(candidate);
-    }
-    _choices = set.toList()..shuffle(_random);
+    _choices = s.toList()..shuffle(_rng);
   }
 
-  void _pick(int value) {
-    if (_finished) return;
+  void _drive(int v) {
+    final ok = v == _answer;
+    _recordLearningResult(context, MathTopic.monsterTruckAdd, ok);
     setState(() {
-      if (value == _answer) {
-        _score += 5 * _combo;
-        _combo = min(5, _combo + 1);
-      } else {
-        _combo = 1;
+      if (ok) {
+        _gate++;
+        _score += 20;
       }
-      _nextQuestion();
+      if (_gate < _goal) _next();
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_finished && !_awarded) {
-      _awarded = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        final bonus = max(1, _score ~/ 25);
-        AppScope.of(context).rewards.awardMiniGameStars(MiniGameItem.speedBlitz, _score, bonus);
-      });
-    }
-
+    final finished = _gate >= _goal;
     return Scaffold(
-      appBar: AppBar(title: const Text('⚡ Speed Blitz')),
+      appBar: AppBar(title: const Text('🚚 Monster Truck Add')),
       body: Padding(
         padding: const EdgeInsets.all(24),
-        child: _finished
-            ? Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text('⚡ Blitz Complete!', style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 12),
-                    Text('Score: $_score', style: const TextStyle(fontSize: 24)),
-                    const SizedBox(height: 8),
-                    Text('Bonus earned: ★ ${max(1, _score ~/ 25)}'),
-                    const SizedBox(height: 24),
-                    FilledButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Back to Arcade'),
-                    ),
-                  ],
-                ),
+        child: Column(
+          children: [
+            LinearProgressIndicator(value: (_gate / _goal).clamp(0.0, 1.0), minHeight: 16),
+            const SizedBox(height: 8),
+            Text('🚚 Gate $_gate / $_goal • Score: $_score', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Spacer(),
+            Text(finished ? 'Finish Line!' : _eq, style: const TextStyle(fontSize: 44, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 24),
+            if (!finished)
+              GridView.count(
+                shrinkWrap: true,
+                crossAxisCount: 2,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                childAspectRatio: 2.2,
+                children: _choices
+                    .map((c) => FilledButton.tonal(
+                          onPressed: () => _drive(c),
+                          child: Text('$c', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
+                        ))
+                    .toList(),
               )
-            : Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('Time: ${_secondsLeft}s', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                      Chip(label: Text('Combo x$_combo')),
-                      Text('Score: $_score', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                  const Spacer(),
-                  Text(_prompt, style: const TextStyle(fontSize: 48, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 32),
-                  GridView.count(
-                    shrinkWrap: true,
-                    crossAxisCount: 2,
-                    mainAxisSpacing: 14,
-                    crossAxisSpacing: 14,
-                    childAspectRatio: 2.0,
-                    children: _choices.map((val) {
-                      return FilledButton.tonal(
-                        onPressed: () => _pick(val),
-                        child: Text('$val', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
-                      );
-                    }).toList(),
-                  ),
-                  const Spacer(),
-                ],
-              ),
+            else
+              FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Back to Lessons')),
+            const Spacer(),
+          ],
+        ),
       ),
     );
   }
 }
 
-// ---------------------------------------------------------------------------
-// MINI-GAME 3: MEMORY PAIRS
-// ---------------------------------------------------------------------------
-class _MemoryCardData {
-  final int pairId;
-  final String label;
-  bool flipped = false;
-  bool matched = false;
-  _MemoryCardData(this.pairId, this.label);
-}
-
-class MemoryPairsGameScreen extends StatefulWidget {
-  const MemoryPairsGameScreen({super.key});
-
+class BrickSubGameScreen extends StatefulWidget {
+  const BrickSubGameScreen({super.key});
   @override
-  State<MemoryPairsGameScreen> createState() => _MemoryPairsGameScreenState();
+  State<BrickSubGameScreen> createState() => _BrickSubGameScreenState();
 }
 
-class _MemoryPairsGameScreenState extends State<MemoryPairsGameScreen> {
-  final Random _random = Random();
-  late List<_MemoryCardData> _cards;
-  int? _firstIndex;
-  bool _lock = false;
-  int _moves = 0;
-  int _matchedPairs = 0;
-  bool _awarded = false;
+class _BrickSubGameScreenState extends State<BrickSubGameScreen> {
+  final _rng = Random();
+  late List<int> _bricks;
+  int _target = 0, _score = 0;
 
   @override
   void initState() {
     super.initState();
-    _setupCards();
+    _bricks = List.generate(8, (_) => _rng.nextInt(15) + 5);
+    _pickTarget();
   }
 
-  void _setupCards() {
-    final usedAnswers = <int>{};
-    final list = <_MemoryCardData>[];
-    int pairId = 0;
-    while (pairId < 6) {
-      final a = _random.nextInt(9) + 2;
-      final b = _random.nextInt(9) + 2;
-      final ans = a * b;
-      if (usedAnswers.add(ans)) {
-        list.add(_MemoryCardData(pairId, '$a × $b'));
-        list.add(_MemoryCardData(pairId, '$ans'));
-        pairId++;
+  void _pickTarget() {
+    final active = _bricks.where((b) => b > 0).toList();
+    if (active.isEmpty) return;
+    final base = active[_rng.nextInt(active.length)];
+    _target = max(1, base - (_rng.nextInt(5) + 1));
+  }
+
+  void _smash(int idx) {
+    final val = _bricks[idx];
+    if (val == 0) return;
+    final ok = val > _target;
+    _recordLearningResult(context, MathTopic.brickBreakerSub, ok);
+    setState(() {
+      if (ok) {
+        _bricks[idx] = 0;
+        _score += 15;
+        _pickTarget();
       }
-    }
-    list.shuffle(_random);
-    _cards = list;
-  }
-
-  void _tapCard(int index) {
-    if (_lock || _cards[index].flipped || _cards[index].matched) return;
-    setState(() => _cards[index].flipped = true);
-
-    if (_firstIndex == null) {
-      _firstIndex = index;
-      return;
-    }
-
-    _moves++;
-    final prev = _firstIndex!;
-    _firstIndex = null;
-
-    if (_cards[prev].pairId == _cards[index].pairId) {
-      setState(() {
-        _cards[prev].matched = true;
-        _cards[index].matched = true;
-        _matchedPairs++;
-      });
-    } else {
-      _lock = true;
-      Future.delayed(const Duration(milliseconds: 650), () {
-        if (!mounted) return;
-        setState(() {
-          _cards[prev].flipped = false;
-          _cards[index].flipped = false;
-          _lock = false;
-        });
-      });
-    }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final won = _matchedPairs == 6;
-    final score = max(10, 120 - (_moves * 6));
-    if (won && !_awarded) {
-      _awarded = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        AppScope.of(context).rewards.awardMiniGameStars(MiniGameItem.memoryGrid, score, 4);
-      });
-    }
-
+    final cleared = _bricks.every((b) => b == 0);
     return Scaffold(
-      appBar: AppBar(title: const Text('🃏 Memory Pairs')),
+      appBar: AppBar(title: const Text('🧱 Brick Subtraction')),
       body: Padding(
         padding: const EdgeInsets.all(20),
-        child: won
+        child: Column(
+          children: [
+            Text(
+              cleared ? 'All Bricks Cleared! Score: $_score' : 'Smash any brick > $_target • Score: $_score',
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 20),
+            Expanded(
+              child: GridView.builder(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 10, crossAxisSpacing: 10),
+                itemCount: _bricks.length,
+                itemBuilder: (context, i) => FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: _bricks[i] == 0 ? Colors.grey.shade300 : Colors.red.shade400),
+                  onPressed: _bricks[i] == 0 ? null : () => _smash(i),
+                  child: Text(_bricks[i] == 0 ? '' : '${_bricks[i]}', style: const TextStyle(fontSize: 22)),
+                ),
+              ),
+            ),
+            if (cleared) FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Back to Lessons')),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class PatternSortGameScreen extends StatefulWidget {
+  const PatternSortGameScreen({super.key});
+  @override
+  State<PatternSortGameScreen> createState() => _PatternSortGameScreenState();
+}
+
+class _PatternSortGameScreenState extends State<PatternSortGameScreen> {
+  final _rng = Random();
+  static const _symbols = ['🔺', '🟦', '⭐', '🟢'];
+  int _round = 1, _score = 0, _answerIdx = 0;
+  static const _maxRounds = 6;
+  List<String> _seq = [];
+  List<int> _options = [];
+  bool _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _next();
+  }
+
+  void _next() {
+    final a = _rng.nextInt(_symbols.length);
+    final b = _aNext(a);
+    _seq = [_symbols[a], _symbols[b], _symbols[a], _symbols[b], _symbols[a]];
+    _answerIdx = b;
+    final set = <int>{_answerIdx};
+    while (set.length < 3) {
+      set.add(_rng.nextInt(_symbols.length));
+    }
+    _options = set.toList()..shuffle(_rng);
+  }
+
+  int _aNext(int a) => (a + 1 + _rng.nextInt(_symbols.length - 1)) % _symbols.length;
+
+  void _pick(int idx) {
+    if (_done) return;
+    final ok = idx == _answerIdx;
+    _recordLearningResult(context, MathTopic.patternSort, ok);
+    setState(() {
+      if (ok) _score += 15;
+      if (_round >= _maxRounds) {
+        _done = true;
+      } else {
+        _round++;
+        _next();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('🧩 Pattern Sort')),
+      body: Padding(
+        padding: const EdgeInsets.all(24),
+        child: _done
             ? Center(
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('🎉 All Pairs Found!', style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 12),
-                    Text('Moves: $_moves • Score: $score', style: const TextStyle(fontSize: 20)),
-                    const SizedBox(height: 8),
-                    const Text('Bonus earned: ★ 4'),
-                    const SizedBox(height: 24),
-                    FilledButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Back to Arcade'),
-                    ),
+                    Text('Score: $_score', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 16),
+                    FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Back to Lessons')),
                   ],
                 ),
               )
             : Column(
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Round $_round/$_maxRounds'), Text('Score: $_score')]),
+                  const Spacer(),
+                  Wrap(
+                    spacing: 12,
                     children: [
-                      Text('Pairs: $_matchedPairs / 6', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                      Text('Moves: $_moves', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                      ..._seq.map((s) => Text(s, style: const TextStyle(fontSize: 38))),
+                      const Text('❓', style: TextStyle(fontSize: 38)),
                     ],
                   ),
-                  const SizedBox(height: 20),
-                  Expanded(
-                    child: GridView.builder(
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 3,
-                        mainAxisSpacing: 12,
-                        crossAxisSpacing: 12,
-                      ),
-                      itemCount: _cards.length,
-                      itemBuilder: (context, index) {
-                        final card = _cards[index];
-                        final showFace = card.flipped || card.matched;
-                        return InkWell(
-                          borderRadius: BorderRadius.circular(14),
-                          onTap: () => _tapCard(index),
-                          child: Card(
-                            color: card.matched
-                                ? Colors.green.shade200
-                                : showFace
-                                    ? Colors.teal.shade100
-                                    : Colors.teal.shade600,
-                            child: Center(
-                              child: Text(
-                                showFace ? card.label : '?',
-                                style: TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.bold,
-                                  color: showFace ? Colors.black87 : Colors.white,
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
+                  const SizedBox(height: 36),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: _options
+                        .map((idx) => FilledButton.tonal(
+                              onPressed: () => _pick(idx),
+                              child: Text(_symbols[idx], style: const TextStyle(fontSize: 34)),
+                            ))
+                        .toList(),
                   ),
+                  const Spacer(),
                 ],
               ),
       ),
@@ -1831,167 +1631,167 @@ class _MemoryPairsGameScreenState extends State<MemoryPairsGameScreen> {
   }
 }
 
-// ---------------------------------------------------------------------------
-// MINI-GAME 4: BALANCE SCALE
-// ---------------------------------------------------------------------------
-class BalanceScaleGameScreen extends StatefulWidget {
-  const BalanceScaleGameScreen({super.key});
-
+class FractionPizzaScreen extends StatefulWidget {
+  const FractionPizzaScreen({super.key});
   @override
-  State<BalanceScaleGameScreen> createState() => _BalanceScaleGameScreenState();
+  State<FractionPizzaScreen> createState() => _FractionPizzaScreenState();
 }
 
-class _BalanceScaleGameScreenState extends State<BalanceScaleGameScreen> {
-  final Random _random = Random();
-  int _round = 1;
-  static const int _maxRounds = 6;
-  int _score = 0;
-  int _leftTotal = 0;
-  int _rightKnown = 0;
-  int _missingWeight = 0;
-  List<int> _options = [];
-  String _status = 'Choose the weight that balances the scale.';
-  bool _finished = false;
-  bool _awarded = false;
+class _FractionPizzaScreenState extends State<FractionPizzaScreen> {
+  final _rng = Random();
+  static const _denoms = [2, 3, 4];
+  int _round = 1, _score = 0, _denom = 2;
+  static const _maxRounds = 6;
+  List<int> _choices = [];
+  bool _done = false;
 
   @override
   void initState() {
     super.initState();
-    _setupRound();
+    _next();
   }
 
-  void _setupRound() {
-    final a = _random.nextInt(18) + 6;
-    final b = _random.nextInt(18) + 6;
-    _leftTotal = a + b;
-    _rightKnown = _random.nextInt(_leftTotal - 3) + 2;
-    _missingWeight = _leftTotal - _rightKnown;
-
-    final choices = <int>{_missingWeight};
-    while (choices.length < 4) {
-      final delta = _random.nextInt(9) - 4;
-      final candidate = _missingWeight + delta;
-      if (candidate > 0) choices.add(candidate);
-    }
-    _options = choices.toList()..shuffle(_random);
+  void _next() {
+    _denom = _denoms[_rng.nextInt(_denoms.length)];
+    _choices = List.of(_denoms)..shuffle(_rng);
   }
 
-  void _choose(int weight) {
-    if (_finished) return;
+  void _pick(int denom) {
+    if (_done) return;
+    final ok = denom == _denom;
+    _recordLearningResult(context, MathTopic.fractionPizza, ok);
     setState(() {
-      if (weight == _missingWeight) {
-        _score += 20;
-        _status = 'Balanced! $_rightKnown + $weight = $_leftTotal';
-      } else {
-        _status = 'Not quite — needed $_missingWeight to match $_leftTotal';
-      }
-
+      if (ok) _score += 15;
       if (_round >= _maxRounds) {
-        _finished = true;
+        _done = true;
       } else {
         _round++;
-        _setupRound();
+        _next();
       }
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_finished && !_awarded) {
-      _awarded = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        final bonus = max(2, _score ~/ 30);
-        AppScope.of(context).rewards.awardMiniGameStars(MiniGameItem.balanceScale, _score, bonus);
-      });
-    }
-
     return Scaffold(
-      appBar: AppBar(title: const Text('⚖️ Balance Scale')),
+      appBar: AppBar(title: const Text('🍕 Fraction Pizza')),
       body: Padding(
         padding: const EdgeInsets.all(24),
-        child: _finished
+        child: _done
             ? Center(
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('⚖️ Scale Mastered!', style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 12),
-                    Text('Score: $_score', style: const TextStyle(fontSize: 24)),
-                    const SizedBox(height: 8),
-                    Text('Bonus earned: ★ ${max(2, _score ~/ 30)}'),
-                    const SizedBox(height: 24),
-                    FilledButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Back to Arcade'),
-                    ),
+                    Text('Score: $_score', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 16),
+                    FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Back to Lessons')),
                   ],
                 ),
               )
             : Column(
                 children: [
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Round $_round/$_maxRounds'), Text('Score: $_score')]),
+                  const Spacer(),
+                  Text('1 slice out of $_denom equal slices', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 28),
+                  Wrap(
+                    spacing: 14,
+                    children: _choices
+                        .map((d) => FilledButton.tonal(
+                              onPressed: () => _pick(d),
+                              child: Text('1/$d', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
+                            ))
+                        .toList(),
+                  ),
+                  const Spacer(),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class PlaceValueBuilderScreen extends StatefulWidget {
+  const PlaceValueBuilderScreen({super.key});
+  @override
+  State<PlaceValueBuilderScreen> createState() => _PlaceValueBuilderScreenState();
+}
+
+class _PlaceValueBuilderScreenState extends State<PlaceValueBuilderScreen> {
+  final _rng = Random();
+  int _round = 1, _score = 0, _tens = 0, _ones = 0, _target = 10;
+  static const _maxRounds = 6;
+  bool _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _next();
+  }
+
+  void _next() {
+    _target = _rng.nextInt(89) + 11;
+    _tens = 0;
+    _ones = 0;
+  }
+
+  void _check() {
+    if (_done) return;
+    final built = (_tens * 10) + _ones;
+    final ok = built == _target;
+    _recordLearningResult(context, MathTopic.placeValueBuilder, ok);
+    setState(() {
+      if (ok) _score += 15;
+      if (_round >= _maxRounds) {
+        _done = true;
+      } else {
+        _round++;
+        _next();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('🧱 Place Value Builder')),
+      body: Padding(
+        padding: const EdgeInsets.all(24),
+        child: _done
+            ? Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Score: $_score', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 16),
+                    FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Back to Lessons')),
+                  ],
+                ),
+              )
+            : Column(
+                children: [
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Round $_round/$_maxRounds'), Text('Score: $_score')]),
+                  const Spacer(),
+                  Text('Build $_target', style: const TextStyle(fontSize: 38, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 12),
+                  Text('Current: ${(_tens * 10) + _ones} ($_tens tens, $_ones ones)', style: const TextStyle(fontSize: 20)),
+                  const SizedBox(height: 24),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      Text('Round $_round / $_maxRounds', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                      Text('Score: $_score', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                      FilledButton.tonal(onPressed: () => setState(() => _tens = (_tens + 1) % 10), child: const Text('+10')),
+                      FilledButton.tonal(onPressed: () => setState(() => _ones = (_ones + 1) % 10), child: const Text('+1')),
+                      FilledButton.tonal(
+                        onPressed: () => setState(() {
+                          _tens = 0;
+                          _ones = 0;
+                        }),
+                        child: const Text('Clear'),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 24),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Card(
-                          color: Theme.of(context).colorScheme.primaryContainer,
-                          child: Padding(
-                            padding: const EdgeInsets.all(20),
-                            child: Column(
-                              children: [
-                                const Text('LEFT PAN', style: TextStyle(fontWeight: FontWeight.bold)),
-                                const SizedBox(height: 8),
-                                Text('$_leftTotal', style: const TextStyle(fontSize: 36, fontWeight: FontWeight.bold)),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 10),
-                        child: Text('=', style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
-                      ),
-                      Expanded(
-                        child: Card(
-                          color: Theme.of(context).colorScheme.secondaryContainer,
-                          child: Padding(
-                            padding: const EdgeInsets.all(20),
-                            child: Column(
-                              children: [
-                                const Text('RIGHT PAN', style: TextStyle(fontWeight: FontWeight.bold)),
-                                const SizedBox(height: 8),
-                                Text('$_rightKnown + ?', style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  Text(_status, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16)),
-                  const Spacer(),
-                  GridView.count(
-                    shrinkWrap: true,
-                    crossAxisCount: 2,
-                    mainAxisSpacing: 14,
-                    crossAxisSpacing: 14,
-                    childAspectRatio: 2.1,
-                    children: _options.map((w) {
-                      return FilledButton.tonal(
-                        onPressed: () => _choose(w),
-                        child: Text('$w kg', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-                      );
-                    }).toList(),
-                  ),
+                  FilledButton(onPressed: _check, child: const Text('Check Number')),
                   const Spacer(),
                 ],
               ),
@@ -2000,150 +1800,88 @@ class _BalanceScaleGameScreenState extends State<BalanceScaleGameScreen> {
   }
 }
 
-// ---------------------------------------------------------------------------
-// MINI-GAME 5: TARGET CHAIN
-// ---------------------------------------------------------------------------
-class TargetChainGameScreen extends StatefulWidget {
-  const TargetChainGameScreen({super.key});
-
+class SkipCountTrainScreen extends StatefulWidget {
+  const SkipCountTrainScreen({super.key});
   @override
-  State<TargetChainGameScreen> createState() => _TargetChainGameScreenState();
+  State<SkipCountTrainScreen> createState() => _SkipCountTrainScreenState();
 }
 
-class _TargetChainGameScreenState extends State<TargetChainGameScreen> {
-  final Random _random = Random();
-  int _round = 1;
-  static const int _maxRounds = 5;
-  int _score = 0;
-  int _current = 0;
-  int _target = 0;
-  int _stepsLeft = 3;
-  List<String> _ops = [];
-  bool _finished = false;
-  bool _awarded = false;
+class _SkipCountTrainScreenState extends State<SkipCountTrainScreen> {
+  final _rng = Random();
+  static const _steps = [2, 5, 10];
+  int _round = 1, _score = 0, _answer = 0;
+  static const _maxRounds = 6;
+  List<int> _track = [];
+  List<int> _choices = [];
+  bool _done = false;
 
   @override
   void initState() {
     super.initState();
-    _setupRound();
+    _next();
   }
 
-  int _start = 0;
-
-  int _apply(int v, String op) {
-    final n = int.parse(op.substring(1));
-    if (op.startsWith('+')) return v + n;
-    if (op.startsWith('-')) return max(0, v - n);
-    return v * n;
+  void _next() {
+    final step = _steps[_rng.nextInt(_steps.length)];
+    final start = step * (_rng.nextInt(5) + 1);
+    _track = [start, start + step, start + step * 2, start + step * 3];
+    _answer = start + step * 4;
+    final set = <int>{_answer, _answer + step, max(step, _answer - step), _answer + step * 2};
+    _choices = set.toList()..shuffle(_rng);
   }
 
-  void _setupRound() {
-    _ops = ['+3', '+5', '+8', '×2', '-4'];
-    _start = _random.nextInt(15) + 5;
-    // Build the target from real moves, so it is always reachable.
-    do {
-      var v = _start;
-      for (var i = 0; i < 3; i++) {
-        v = _apply(v, _ops[_random.nextInt(_ops.length)]);
-      }
-      _target = v;
-    } while (_target <= _start + 8);
-    _current = _start;
-    _stepsLeft = 3;
-  }
-
-  void _applyOp(String op) {
-    if (_finished) return;
+  void _pick(int v) {
+    if (_done) return;
+    final ok = v == _answer;
+    _recordLearningResult(context, MathTopic.skipCountTrain, ok);
     setState(() {
-      _current = _apply(_current, op);
-      _stepsLeft--;
-
-      if (_current == _target) {
-        _score += 30 + (_stepsLeft * 10);
-        if (_round >= _maxRounds) {
-          _finished = true;
-        } else {
-          _round++;
-          _setupRound();
-        }
-      } else if (_stepsLeft <= 0) {
-        if (_round >= _maxRounds) {
-          _finished = true;
-        } else {
-          _round++;
-          _setupRound();
-        }
+      if (ok) _score += 15;
+      if (_round >= _maxRounds) {
+        _done = true;
+      } else {
+        _round++;
+        _next();
       }
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_finished && !_awarded) {
-      _awarded = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        final bonus = max(2, _score ~/ 35);
-        AppScope.of(context).rewards.awardMiniGameStars(MiniGameItem.targetChain, _score, bonus);
-      });
-    }
-
     return Scaffold(
-      appBar: AppBar(title: const Text('🎯 Target Chain')),
+      appBar: AppBar(title: const Text('🚆 Skip Count Train')),
       body: Padding(
         padding: const EdgeInsets.all(24),
-        child: _finished
+        child: _done
             ? Center(
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('🎯 Chain Complete!', style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 12),
-                    Text('Score: $_score', style: const TextStyle(fontSize: 24)),
-                    const SizedBox(height: 8),
-                    Text('Bonus earned: ★ ${max(2, _score ~/ 35)}'),
-                    const SizedBox(height: 24),
-                    FilledButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Back to Arcade'),
-                    ),
+                    Text('Score: $_score', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 16),
+                    FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Back to Lessons')),
                   ],
                 ),
               )
             : Column(
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Round $_round/$_maxRounds'), Text('Score: $_score')]),
+                  const Spacer(),
+                  Wrap(
+                    spacing: 10,
                     children: [
-                      Text('Round $_round / $_maxRounds', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                      Text('Steps left: $_stepsLeft', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                      Text('Score: $_score', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                      ..._track.map((n) => Chip(label: Text('$n', style: const TextStyle(fontSize: 22)))),
+                      const Chip(label: Text('?', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold))),
                     ],
                   ),
-                  const Spacer(),
-                  Text('Target: $_target', style: const TextStyle(fontSize: 38, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 8),
-                  Text('Current: $_current', style: const TextStyle(fontSize: 28)),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 28),
                   Wrap(
                     spacing: 12,
-                    runSpacing: 12,
-                    alignment: WrapAlignment.center,
-                    children: _ops.map((op) {
-                      return FilledButton.tonal(
-                        style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16)),
-                        onPressed: () => _applyOp(op),
-                        child: Text(op, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 20),
-                  TextButton(
-                    onPressed: () => setState(() {
-                      _current = _start;
-                      _stepsLeft = 3;
-                    }),
-                    child: const Text('Reset Round'),
+                    children: _choices
+                        .map((c) => FilledButton.tonal(
+                              onPressed: () => _pick(c),
+                              child: Text('$c', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                            ))
+                        .toList(),
                   ),
                   const Spacer(),
                 ],
@@ -2153,9 +1891,589 @@ class _TargetChainGameScreenState extends State<TargetChainGameScreen> {
   }
 }
 
-// ---------------------------------------------------------------------------
-// QUIZ SCREEN
-// ---------------------------------------------------------------------------
+class ClockHandsLabScreen extends StatefulWidget {
+  const ClockHandsLabScreen({super.key});
+  @override
+  State<ClockHandsLabScreen> createState() => _ClockHandsLabScreenState();
+}
+
+class _ClockHandsLabScreenState extends State<ClockHandsLabScreen> {
+  final _rng = Random();
+  int _round = 1, _score = 0, _minutes = 0;
+  static const _maxRounds = 6;
+  List<int> _choices = [];
+  bool _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _next();
+  }
+
+  void _next() {
+    _minutes = _rng.nextInt(12) * 5;
+    final set = <int>{_minutes, (_minutes + 5) % 60, (_minutes + 15) % 60, (_minutes + 45) % 60};
+    _choices = set.toList()..shuffle(_rng);
+  }
+
+  void _pick(int minVal) {
+    if (_done) return;
+    final ok = minVal == _minutes;
+    _recordLearningResult(context, MathTopic.clockHandsLab, ok);
+    setState(() {
+      if (ok) _score += 15;
+      if (_round >= _maxRounds) {
+        _done = true;
+      } else {
+        _round++;
+        _next();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final handPos = _minutes == 0 ? 12 : _minutes ~/ 5;
+    return Scaffold(
+      appBar: AppBar(title: const Text('🕒 Clock Hands Lab')),
+      body: Padding(
+        padding: const EdgeInsets.all(24),
+        child: _done
+            ? Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Score: $_score', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 16),
+                    FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Back to Lessons')),
+                  ],
+                ),
+              )
+            : Column(
+                children: [
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Round $_round/$_maxRounds'), Text('Score: $_score')]),
+                  const Spacer(),
+                  Text('Minute hand on $handPos', style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 28),
+                  Wrap(
+                    spacing: 12,
+                    children: _choices
+                        .map((m) => FilledButton.tonal(
+                              onPressed: () => _pick(m),
+                              child: Text('$m min', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                            ))
+                        .toList(),
+                  ),
+                  const Spacer(),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class BalancePairsScreen extends StatefulWidget {
+  const BalancePairsScreen({super.key});
+  @override
+  State<BalancePairsScreen> createState() => _BalancePairsScreenState();
+}
+
+class _BalancePairsScreenState extends State<BalancePairsScreen> {
+  final _rng = Random();
+  int _round = 1, _score = 0, _left = 0, _rightBase = 0, _missing = 0;
+  static const _maxRounds = 6;
+  List<int> _choices = [];
+  bool _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _next();
+  }
+
+  void _next() {
+    _left = _rng.nextInt(25) + 12;
+    _rightBase = _rng.nextInt(_left - 2) + 1;
+    _missing = _left - _rightBase;
+    final set = <int>{_missing, max(1, _missing - 2), _missing + 2, _missing + 5};
+    _choices = set.toList()..shuffle(_rng);
+  }
+
+  void _pick(int v) {
+    if (_done) return;
+    final ok = v == _missing;
+    _recordLearningResult(context, MathTopic.balancePairs, ok);
+    setState(() {
+      if (ok) _score += 15;
+      if (_round >= _maxRounds) {
+        _done = true;
+      } else {
+        _round++;
+        _next();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('⚖️ Balance Pairs')),
+      body: Padding(
+        padding: const EdgeInsets.all(24),
+        child: _done
+            ? Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Score: $_score', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 16),
+                    FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Back to Lessons')),
+                  ],
+                ),
+              )
+            : Column(
+                children: [
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Round $_round/$_maxRounds'), Text('Score: $_score')]),
+                  const Spacer(),
+                  Text('$_left = $_rightBase + ?', style: const TextStyle(fontSize: 38, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 28),
+                  Wrap(
+                    spacing: 12,
+                    children: _choices
+                        .map((c) => FilledButton.tonal(
+                              onPressed: () => _pick(c),
+                              child: Text('$c', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                            ))
+                        .toList(),
+                  ),
+                  const Spacer(),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class TenFrameBuilderScreen extends StatefulWidget {
+  const TenFrameBuilderScreen({super.key});
+  @override
+  State<TenFrameBuilderScreen> createState() => _TenFrameBuilderScreenState();
+}
+
+class _TenFrameBuilderScreenState extends State<TenFrameBuilderScreen> {
+  final _rng = Random();
+  int _round = 1, _score = 0, _target = 7;
+  static const _maxRounds = 6;
+  List<bool> _cells = List.filled(10, false);
+  bool _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _next();
+  }
+
+  void _next() {
+    _target = _rng.nextInt(9) + 2;
+    _cells = List.filled(10, false);
+  }
+
+  void _check() {
+    if (_done) return;
+    final count = _cells.where((c) => c).length;
+    final ok = count == _target;
+    _recordLearningResult(context, MathTopic.tenFrameBuilder, ok);
+    setState(() {
+      if (ok) _score += 15;
+      if (_round >= _maxRounds) {
+        _done = true;
+      } else {
+        _round++;
+        _next();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final activeCount = _cells.where((c) => c).length;
+    return Scaffold(
+      appBar: AppBar(title: const Text('🔟 Ten Frame Builder')),
+      body: Padding(
+        padding: const EdgeInsets.all(24),
+        child: _done
+            ? Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Score: $_score', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 16),
+                    FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Back to Lessons')),
+                  ],
+                ),
+              )
+            : Column(
+                children: [
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Round $_round/$_maxRounds'), Text('Score: $_score')]),
+                  const Spacer(),
+                  Text('Tap $_target dots in the frame', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 18),
+                  GridView.builder(
+                    shrinkWrap: true,
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 5, mainAxisSpacing: 8, crossAxisSpacing: 8),
+                    itemCount: 10,
+                    itemBuilder: (context, i) => InkWell(
+                      onTap: () => setState(() => _cells[i] = !_cells[i]),
+                      child: Card(
+                        color: _cells[i] ? Colors.orange.shade400 : Colors.grey.shade200,
+                        child: Center(child: Text(_cells[i] ? '●' : '○', style: const TextStyle(fontSize: 26))),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text('Selected: $activeCount', style: const TextStyle(fontSize: 18)),
+                  const SizedBox(height: 14),
+                  FilledButton(onPressed: _check, child: const Text('Check Frame')),
+                  const Spacer(),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class FactorFactoryScreen extends StatefulWidget {
+  const FactorFactoryScreen({super.key});
+  @override
+  State<FactorFactoryScreen> createState() => _FactorFactoryScreenState();
+}
+
+class _FactorFactoryScreenState extends State<FactorFactoryScreen> {
+  final _rng = Random();
+  int _round = 1, _score = 0, _a = 3, _b = 4, _target = 12;
+  static const _maxRounds = 6;
+  List<int> _choices = [];
+  bool _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _next();
+  }
+
+  void _next() {
+    _a = _rng.nextInt(8) + 2;
+    _b = _rng.nextInt(8) + 2;
+    _target = _a * _b;
+    final set = <int>{_b, (_b % 9) + 2, ((_b + 2) % 9) + 2, ((_b + 4) % 9) + 2};
+    _choices = set.toList()..shuffle(_rng);
+  }
+
+  void _pick(int chosenB) {
+    if (_done) return;
+    final ok = (_a * chosenB) == _target;
+    _recordLearningResult(context, MathTopic.factorFactory, ok);
+    setState(() {
+      if (ok) _score += 15;
+      if (_round >= _maxRounds) {
+        _done = true;
+      } else {
+        _round++;
+        _next();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('🏭 Factor Factory')),
+      body: Padding(
+        padding: const EdgeInsets.all(24),
+        child: _done
+            ? Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Score: $_score', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 16),
+                    FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Back to Lessons')),
+                  ],
+                ),
+              )
+            : Column(
+                children: [
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Round $_round/$_maxRounds'), Text('Score: $_score')]),
+                  const Spacer(),
+                  Text('$_a × ? = $_target', style: const TextStyle(fontSize: 40, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 24),
+                  Wrap(
+                    spacing: 12,
+                    children: _choices
+                        .map((c) => FilledButton.tonal(
+                              onPressed: () => _pick(c),
+                              child: Text('$c', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
+                            ))
+                        .toList(),
+                  ),
+                  const Spacer(),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class RoundingRocketScreen extends StatefulWidget {
+  const RoundingRocketScreen({super.key});
+  @override
+  State<RoundingRocketScreen> createState() => _RoundingRocketScreenState();
+}
+
+class _RoundingRocketScreenState extends State<RoundingRocketScreen> {
+  final _rng = Random();
+  int _round = 1, _score = 0, _value = 47, _answer = 50;
+  static const _maxRounds = 6;
+  List<int> _choices = [];
+  bool _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _next();
+  }
+
+  void _next() {
+    _value = _rng.nextInt(89) + 11;
+    _answer = ((_value + 5) ~/ 10) * 10;
+    final base = (_value ~/ 10) * 10;
+    final set = <int>{base, base + 10, max(0, base - 10), base + 20};
+    _choices = set.toList()..shuffle(_rng);
+  }
+
+  void _pick(int v) {
+    if (_done) return;
+    final ok = v == _answer;
+    _recordLearningResult(context, MathTopic.roundingRocket, ok);
+    setState(() {
+      if (ok) _score += 15;
+      if (_round >= _maxRounds) {
+        _done = true;
+      } else {
+        _round++;
+        _next();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('🚀 Rounding Rocket')),
+      body: Padding(
+        padding: const EdgeInsets.all(24),
+        child: _done
+            ? Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Score: $_score', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 16),
+                    FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Back to Lessons')),
+                  ],
+                ),
+              )
+            : Column(
+                children: [
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Round $_round/$_maxRounds'), Text('Score: $_score')]),
+                  const Spacer(),
+                  Text('Round $_value to nearest 10', style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 24),
+                  Wrap(
+                    spacing: 12,
+                    children: _choices
+                        .map((c) => FilledButton.tonal(
+                              onPressed: () => _pick(c),
+                              child: Text('$c', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
+                            ))
+                        .toList(),
+                  ),
+                  const Spacer(),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class MissingSignLabScreen extends StatefulWidget {
+  const MissingSignLabScreen({super.key});
+  @override
+  State<MissingSignLabScreen> createState() => _MissingSignLabScreenState();
+}
+
+class _MissingSignLabScreenState extends State<MissingSignLabScreen> {
+  final _rng = Random();
+  static const _ops = ['+', '-', '×'];
+  int _round = 1, _score = 0, _a = 6, _b = 3, _result = 9;
+  static const _maxRounds = 6;
+  String _answerOp = '+';
+  bool _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _next();
+  }
+
+  void _next() {
+    _a = _rng.nextInt(9) + 2;
+    _b = _rng.nextInt(8) + 2;
+    _answerOp = _ops[_rng.nextInt(_ops.length)];
+    _result = switch (_answerOp) {
+      '+' => _a + _b,
+      '-' => _a - _b,
+      _ => _a * _b,
+    };
+  }
+
+  void _pick(String op) {
+    if (_done) return;
+    final ok = op == _answerOp;
+    _recordLearningResult(context, MathTopic.missingSignLab, ok);
+    setState(() {
+      if (ok) _score += 15;
+      if (_round >= _maxRounds) {
+        _done = true;
+      } else {
+        _round++;
+        _next();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('➕ Missing Sign Lab')),
+      body: Padding(
+        padding: const EdgeInsets.all(24),
+        child: _done
+            ? Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Score: $_score', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 16),
+                    FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Back to Lessons')),
+                  ],
+                ),
+              )
+            : Column(
+                children: [
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Round $_round/$_maxRounds'), Text('Score: $_score')]),
+                  const Spacer(),
+                  Text('$_a  ?  $_b = $_result', style: const TextStyle(fontSize: 40, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 24),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: _ops
+                        .map((op) => FilledButton.tonal(
+                              onPressed: () => _pick(op),
+                              child: Text(op, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.bold)),
+                            ))
+                        .toList(),
+                  ),
+                  const Spacer(),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class MeasurementRulerScreen extends StatefulWidget {
+  const MeasurementRulerScreen({super.key});
+  @override
+  State<MeasurementRulerScreen> createState() => _MeasurementRulerScreenState();
+}
+
+class _MeasurementRulerScreenState extends State<MeasurementRulerScreen> {
+  final _rng = Random();
+  int _round = 1, _score = 0, _cm = 8;
+  static const _maxRounds = 6;
+  List<int> _choices = [];
+  bool _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _next();
+  }
+
+  void _next() {
+    _cm = _rng.nextInt(15) + 3;
+    final set = <int>{_cm, max(1, _cm - 2), _cm + 2, _cm + 4};
+    _choices = set.toList()..shuffle(_rng);
+  }
+
+  void _pick(int v) {
+    if (_done) return;
+    final ok = v == _cm;
+    _recordLearningResult(context, MathTopic.measurementRuler, ok);
+    setState(() {
+      if (ok) _score += 15;
+      if (_round >= _maxRounds) {
+        _done = true;
+      } else {
+        _round++;
+        _next();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('📏 Measurement Ruler')),
+      body: Padding(
+        padding: const EdgeInsets.all(24),
+        child: _done
+            ? Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Score: $_score', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 16),
+                    FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Back to Lessons')),
+                  ],
+                ),
+              )
+            : Column(
+                children: [
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Round $_round/$_maxRounds'), Text('Score: $_score')]),
+                  const Spacer(),
+                  Container(width: (_cm * 18).toDouble().clamp(60, 320), height: 28, color: Colors.teal),
+                  const SizedBox(height: 12),
+                  const Text('How long is this bar?', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 24),
+                  Wrap(
+                    spacing: 12,
+                    children: _choices
+                        .map((c) => FilledButton.tonal(
+                              onPressed: () => _pick(c),
+                              child: Text('$c cm', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                            ))
+                        .toList(),
+                  ),
+                  const Spacer(),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
 class QuizScreen extends StatefulWidget {
   final MathTopic topic;
   const QuizScreen({super.key, required this.topic});
@@ -2217,7 +2535,6 @@ class _QuizScreenState extends State<QuizScreen> {
           _correctAnswer = _dotCount;
           _questionText = 'How many dots?';
           break;
-
         case MathTopic.quantityCompare:
           _compareLeft = _random.nextInt(90) + 10;
           do {
@@ -2226,33 +2543,25 @@ class _QuizScreenState extends State<QuizScreen> {
           _correctAnswer = max(_compareLeft, _compareRight);
           _questionText = 'Tap the LARGER number:';
           break;
-
         case MathTopic.numberBonds:
         case MathTopic.splitsingen20:
           const target = 20;
           final part = _random.nextInt(target + 1);
           _correctAnswer = target - part;
-          _questionText = widget.topic == MathTopic.splitsingen20
-              ? 'Splits $target: $part en ?'
-              : '$part + ? = $target';
+          _questionText = widget.topic == MathTopic.splitsingen20 ? 'Splits $target: $part en ?' : '$part + ? = $target';
           break;
-
         case MathTopic.numberLine:
         case MathTopic.sprongen100:
           _correctAnswer = _random.nextInt(91) + 5;
           _sliderValue = 50.0;
-          _questionText = widget.topic == MathTopic.sprongen100
-              ? 'Zet de schuiver op $_correctAnswer'
-              : 'Place the slider at: $_correctAnswer';
+          _questionText = widget.topic == MathTopic.sprongen100 ? 'Zet de schuiver op $_correctAnswer' : 'Place the slider at: $_correctAnswer';
           break;
-
         case MathTopic.placeValue:
           final tens = _random.nextInt(9) + 1;
           final ones = _random.nextInt(10);
           _correctAnswer = (tens * 10) + ones;
           _questionText = '$tens Tens + $ones Ones = ?';
           break;
-
         case MathTopic.twoDigitAddSub:
           final isAdd = _random.nextBool();
           final a = _random.nextInt(80) + 10;
@@ -2267,14 +2576,12 @@ class _QuizScreenState extends State<QuizScreen> {
             _questionText = '$top - $bot = ?';
           }
           break;
-
         case MathTopic.timesTables:
           final a = _random.nextInt(12) + 1;
           final b = _random.nextInt(12) + 1;
           _correctAnswer = a * b;
           _questionText = '$a × $b = ?';
           break;
-
         case MathTopic.division:
           final divisor = _random.nextInt(11) + 2;
           final quotient = _random.nextInt(12) + 1;
@@ -2282,7 +2589,6 @@ class _QuizScreenState extends State<QuizScreen> {
           _correctAnswer = quotient;
           _questionText = '$dividend ÷ $divisor = ?';
           break;
-
         case MathTopic.digitSpan:
           final d1 = _random.nextInt(9) + 1;
           final d2 = _random.nextInt(10);
@@ -2290,12 +2596,9 @@ class _QuizScreenState extends State<QuizScreen> {
           _correctAnswer = (d1 * 100) + (d2 * 10) + d3;
           _questionText = '$d1  $d2  $d3';
           _memoryTimer = Timer(const Duration(seconds: 2), () {
-            if (mounted) {
-              setState(() => _hideMemoryPrompt = true);
-            }
+            if (mounted) setState(() => _hideMemoryPrompt = true);
           });
           break;
-
         case MathTopic.dubbelsHelften:
           final isDouble = _random.nextBool();
           if (isDouble) {
@@ -2308,7 +2611,6 @@ class _QuizScreenState extends State<QuizScreen> {
             _questionText = 'Helft van ${half * 2} = ?';
           }
           break;
-
         case MathTopic.bewerkingen1000:
           final isAdd = _random.nextBool();
           if (isAdd) {
@@ -2323,14 +2625,12 @@ class _QuizScreenState extends State<QuizScreen> {
             _questionText = '$a - $b = ?';
           }
           break;
-
         case MathTopic.maaltafels3:
           final a = _random.nextInt(10) + 1;
           final b = _random.nextInt(10) + 1;
           _correctAnswer = a * b;
           _questionText = '$a × $b = ?';
           break;
-
         case MathTopic.breukenBasis:
           const denoms = [2, 3, 4];
           final denom = denoms[_random.nextInt(denoms.length)];
@@ -2339,11 +2639,12 @@ class _QuizScreenState extends State<QuizScreen> {
           _correctAnswer = result;
           _questionText = '1/$denom van $whole = ?';
           break;
-
         case MathTopic.kloklezen:
           final minutes = _random.nextInt(12) * 5;
           _correctAnswer = minutes;
           _questionText = 'Grote wijzer op ${minutes == 0 ? 12 : minutes ~/ 5} → minuten?';
+          break;
+        default:
           break;
       }
     });
@@ -2352,54 +2653,29 @@ class _QuizScreenState extends State<QuizScreen> {
     });
   }
 
-  bool get _isSliderTopic =>
-      widget.topic == MathTopic.numberLine || widget.topic == MathTopic.sprongen100;
+  bool get _isSliderTopic => widget.topic == MathTopic.numberLine || widget.topic == MathTopic.sprongen100;
 
   void _submitAnswer(int userAnswer) {
     if (_isAdvancing) return;
     if (widget.topic == MathTopic.digitSpan && !_hideMemoryPrompt) return;
 
-    final appState = AppScope.of(context);
-    final store = appState.progress;
-    final rewards = appState.rewards;
-
-    final bool isCorrect = _isSliderTopic
-        ? (userAnswer - _correctAnswer).abs() <= 4
-        : userAnswer == _correctAnswer;
-
-    store.recordAnswer(widget.topic, isCorrect: isCorrect);
-    rewards.recordResult(isCorrect: isCorrect, progress: store);
-
-    final unlockedNow = rewards.consumeAnnouncements();
-    if (unlockedNow.isNotEmpty && mounted) {
-      final names = unlockedNow.map((b) => b.title).join(', ');
-      ScaffoldMessenger.of(context)
-        ..removeCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            content: Text('Badge unlocked: $names'),
-          ),
-        );
-    }
+    final bool isCorrect = _isSliderTopic ? (userAnswer - _correctAnswer).abs() <= 4 : userAnswer == _correctAnswer;
+    _recordLearningResult(context, widget.topic, isCorrect);
+    final streak = AppScope.of(context).rewards.currentStreak;
 
     setState(() {
       if (isCorrect) {
         _isAdvancing = true;
         _memoryTimer?.cancel();
         _score++;
-        final streakNote = rewards.currentStreak > 1 ? ' (Streak ${rewards.currentStreak})' : '';
-        _feedback = _isSliderTopic
-            ? 'Goed! Exacte plek was $_correctAnswer$streakNote'
-            : 'Juist!$streakNote';
+        final streakNote = streak > 1 ? ' (Streak $streak)' : '';
+        _feedback = _isSliderTopic ? 'Goed! Exacte plek was $_correctAnswer$streakNote' : 'Juist!$streakNote';
         _feedbackColor = Colors.green;
         _advanceTimer = Timer(const Duration(milliseconds: 900), () {
           if (mounted) _generateQuestion();
         });
       } else {
-        _feedback = _isSliderTopic
-            ? 'Je koos $userAnswer — probeer dichter bij $_correctAnswer!'
-            : 'Probeer opnieuw!';
+        _feedback = _isSliderTopic ? 'Je koos $userAnswer — probeer dichter bij $_correctAnswer!' : 'Probeer opnieuw!';
         _feedbackColor = Colors.red;
         _controller.clear();
         _focus.requestFocus();
@@ -2416,16 +2692,12 @@ class _QuizScreenState extends State<QuizScreen> {
               spacing: 12,
               runSpacing: 12,
               alignment: WrapAlignment.center,
-              children: List.generate(
-                _dotCount,
-                (_) => const CircleAvatar(radius: 14, backgroundColor: Colors.orange),
-              ),
+              children: List.generate(_dotCount, (_) => const CircleAvatar(radius: 14, backgroundColor: Colors.orange)),
             ),
             const SizedBox(height: 24),
             _buildTextInput(),
           ],
         );
-
       case MathTopic.quantityCompare:
         return Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -2443,7 +2715,6 @@ class _QuizScreenState extends State<QuizScreen> {
             );
           }).toList(),
         );
-
       case MathTopic.numberLine:
       case MathTopic.sprongen100:
         return Column(
@@ -2456,24 +2727,19 @@ class _QuizScreenState extends State<QuizScreen> {
                 Text('100', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
               ],
             ),
-            Slider(
-              value: _sliderValue,
-              min: 0,
-              max: 100,
-              divisions: 100,
-              onChanged: (val) => setState(() => _sliderValue = val),
-            ),
+            Slider(value: _sliderValue, min: 0, max: 100, divisions: 100, onChanged: (val) => setState(() => _sliderValue = val)),
             const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: () => _submitAnswer(_sliderValue.round()),
-              child: const Text('Lock In Position', style: TextStyle(fontSize: 18)),
-            ),
+            ElevatedButton(onPressed: () => _submitAnswer(_sliderValue.round()), child: const Text('Lock In Position', style: TextStyle(fontSize: 18))),
           ],
         );
-
       default:
         return _buildTextInput();
     }
+  }
+
+  void _checkTyped() {
+    final val = int.tryParse(_controller.text.trim());
+    if (val != null) _submitAnswer(val);
   }
 
   Widget _buildTextInput() {
@@ -2484,26 +2750,16 @@ class _QuizScreenState extends State<QuizScreen> {
           child: TextField(
             controller: _controller,
             focusNode: _focus,
-            keyboardType: TextInputType.number,
+            keyboardType: TextInputType.none,
             textAlign: TextAlign.center,
             autofocus: true,
             style: const TextStyle(fontSize: 32),
             decoration: const InputDecoration(border: OutlineInputBorder(), hintText: '?'),
-            onSubmitted: (_) {
-              final val = int.tryParse(_controller.text.trim());
-              if (val != null) _submitAnswer(val);
-            },
+            onSubmitted: (_) => _checkTyped(),
           ),
         ),
-        const SizedBox(height: 16),
-        ElevatedButton(
-          onPressed: () {
-            final val = int.tryParse(_controller.text.trim());
-            if (val != null) _submitAnswer(val);
-          },
-          style: ElevatedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 14)),
-          child: const Text('Check', style: TextStyle(fontSize: 20)),
-        ),
+        const SizedBox(height: 12),
+        NumberPad(controller: _controller, onDone: _checkTyped),
       ],
     );
   }
@@ -2517,9 +2773,7 @@ class _QuizScreenState extends State<QuizScreen> {
     final overallAvg = store.averageOfAllAverages();
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final displayPrompt = (widget.topic == MathTopic.digitSpan && _hideMemoryPrompt)
-        ? 'Type the 3 numbers you saw!'
-        : _questionText;
+    final displayPrompt = (widget.topic == MathTopic.digitSpan && _hideMemoryPrompt) ? 'Type the 3 numbers you saw!' : _questionText;
 
     return Scaffold(
       appBar: AppBar(
@@ -2531,17 +2785,12 @@ class _QuizScreenState extends State<QuizScreen> {
             Flexible(child: Text(widget.topic.title, overflow: TextOverflow.ellipsis)),
           ],
         ),
-        backgroundColor: isDark
-            ? widget.topic.domain.color.shade900.withValues(alpha: 0.65)
-            : widget.topic.domain.color.shade100,
+        backgroundColor: isDark ? widget.topic.domain.color.shade900.withValues(alpha: 0.65) : widget.topic.domain.color.shade100,
         actions: [
           Center(
             child: Padding(
               padding: const EdgeInsets.only(right: 16.0),
-              child: Text(
-                '★ ${rewards.spendableStars}  •  $_score',
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
+              child: Text('★ ${rewards.spendableStars}  •  $_score', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             ),
           ),
         ],
@@ -2555,9 +2804,7 @@ class _QuizScreenState extends State<QuizScreen> {
               bad: stats.bad,
               height: 10,
               label: '${widget.topic.title} average',
-              trailingText: stats.total == 0
-                  ? '—'
-                  : '${(stats.accuracy * 100).round()}% (${stats.good}✓ / ${stats.bad}✗)',
+              trailingText: stats.total == 0 ? '—' : '${(stats.accuracy * 100).round()}% (${stats.good}✓ / ${stats.bad}✗)',
             ),
             const SizedBox(height: 10),
             GoodBadProgressBar(
@@ -2574,18 +2821,19 @@ class _QuizScreenState extends State<QuizScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        displayPrompt,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 36, fontWeight: FontWeight.bold),
+                      Buddy(
+                        mood: _isAdvancing ? Mood.happy : _feedback.isEmpty ? Mood.hello : Mood.oops,
+                        message: _isAdvancing ? 'Super gedaan!' : _feedback.isEmpty ? 'Jij kan dit!' : 'Bijna! Nog eens!',
+                      ),
+                      const SizedBox(height: 16),
+                      PopIn(
+                        key: ValueKey(displayPrompt),
+                        child: Text(displayPrompt, textAlign: TextAlign.center, style: const TextStyle(fontSize: 36, fontWeight: FontWeight.bold)),
                       ),
                       const SizedBox(height: 32),
                       _buildInteractiveArea(),
                       const SizedBox(height: 24),
-                      Text(
-                        _feedback,
-                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: _feedbackColor),
-                      ),
+                      Text(_feedback, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: _feedbackColor)),
                     ],
                   ),
                 ),

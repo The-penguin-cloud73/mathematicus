@@ -32,6 +32,7 @@ class _UpdateCheckerState extends State<UpdateChecker> {
   }
 
   Future<void> _check() async {
+    if (const bool.fromEnvironment('PLAY')) return;
     try {
       final info = await PackageInfo.fromPlatform();
       final res = await http.get(Uri.parse(
@@ -40,7 +41,7 @@ class _UpdateCheckerState extends State<UpdateChecker> {
       if (res.statusCode != 200 || !mounted) return;
       final data = jsonDecode(res.body) as Map<String, dynamic>;
       final version = (data['tag_name'] as String).replaceFirst('v', '');
-      if (!_isNewer(version, info.version)) return;
+      if (!_isNewer(version, info.version) || !mounted) return;
       showDialog<void>(
         context: context,
         builder: (dialog) => AlertDialog(
