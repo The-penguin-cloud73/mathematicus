@@ -445,7 +445,8 @@ class _MathematicusAppState extends State<MathematicusApp> {
     _rewards.addListener(_onStateChanged);
   }
 
-  static const _saveKey = 'discere_save';
+  static const _saveKey = 'mathematicus_save';
+  static const _legacySaveKey = 'discere_save';
 
   void _onStateChanged() {
     _save();
@@ -482,7 +483,7 @@ class _MathematicusAppState extends State<MathematicusApp> {
   }
 
   void _load() {
-    final raw = widget.prefs?.getString(_saveKey);
+    final raw = widget.prefs?.getString(_saveKey) ?? widget.prefs?.getString(_legacySaveKey);
     if (raw == null) return;
     try {
       final data = jsonDecode(raw) as Map<String, dynamic>;
@@ -1305,27 +1306,44 @@ class ColorBySumGameScreen extends StatefulWidget {
 class _ColorBySumGameScreenState extends State<ColorBySumGameScreen> {
   final _rng = Random();
   static const _palette = [Colors.red, Colors.blue, Colors.amber, Colors.green];
-  late List<int> _targets;
+  static const _colorNames = ['Red', 'Blue', 'Amber', 'Green'];
+
+  late List<int> _left;
+  late List<int> _right;
+  late List<int> _colorIndex;
   late List<Color?> _painted;
-  int _activeIndex = 0, _score = 0;
+  int _activeIndex = 0;
+  int _score = 0;
+  String _status = 'Pick the matching color from the key below.';
 
   @override
   void initState() {
     super.initState();
-    _targets = List.generate(6, (_) => _rng.nextInt(14) + 4);
+    _left = List.generate(6, (_) => _rng.nextInt(7) + 2);
+    _right = List.generate(6, (_) => _rng.nextInt(7) + 2);
+    _colorIndex = List.generate(6, (i) => (_left[i] + _right[i]) % _palette.length);
     _painted = List.filled(6, null);
   }
 
   void _pickColor(int paletteIdx) {
-    final targetColor = _palette[_targets[_activeIndex] % _palette.length];
-    final ok = _palette[paletteIdx] == targetColor;
+    if (_painted.every((c) => c != null)) return;
+    final expectedIdx = _colorIndex[_activeIndex];
+    final ok = paletteIdx == expectedIdx;
     _recordLearningResult(context, MathTopic.colorBySum, ok);
+
     setState(() {
       if (ok) {
-        _painted[_activeIndex] = targetColor;
+        _painted[_activeIndex] = _palette[expectedIdx];
         _score += 15;
         final nextUnpainted = _painted.indexWhere((c) => c == null);
-        if (nextUnpainted != -1) _activeIndex = nextUnpainted;
+        if (nextUnpainted != -1) {
+          _activeIndex = nextUnpainted;
+          _status = 'Nice! Now solve tile #${_activeIndex + 1}.';
+        } else {
+          _status = 'Masterpiece complete!';
+        }
+      } else {
+        _status = 'Try ${_colorNames[expectedIdx]} (swatch ${expectedIdx + 1}).';
       }
     });
   }
@@ -1333,44 +1351,99 @@ class _ColorBySumGameScreenState extends State<ColorBySumGameScreen> {
   @override
   Widget build(BuildContext context) {
     final complete = _painted.every((c) => c != null);
-    final a = _targets[_activeIndex] ~/ 2;
-    final b = _targets[_activeIndex] - a;
+    final sum = _left[_activeIndex] + _right[_activeIndex];
+    final expectedName = _colorNames[_colorIndex[_activeIndex]];
+
     return Scaffold(
       appBar: AppBar(title: const Text('🎨 Color by Sum')),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
-            Text(
-              complete ? 'Masterpiece Complete! Score: $_score' : 'Solve: $a + $b = ${_targets[_activeIndex]}',
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Score: $_score', style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text('${_painted.where((c) => c != null).length}/6 painted'),
+              ],
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 8),
+            Text(
+              complete
+                  ? 'Masterpiece Complete! Score: $_score'
+                  : 'Tile #${_activeIndex + 1}: ${_left[_activeIndex]} + ${_right[_activeIndex]} = $sum  →  $expectedName',
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 6),
+            Text(_status, style: Theme.of(context).textTheme.bodyMedium),
+            const SizedBox(height: 14),
             Expanded(
               child: GridView.builder(
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 12, crossAxisSpacing: 12),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                ),
                 itemCount: 6,
-                itemBuilder: (context, i) => InkWell(
-                  onTap: () => setState(() => _activeIndex = i),
-                  child: Card(
-                    color: _painted[i] ?? Colors.grey.shade200,
-                    shape: RoundedRectangleBorder(
-                      side: BorderSide(width: i == _activeIndex ? 4 : 1, color: Colors.black54),
-                      borderRadius: BorderRadius.circular(16),
+                itemBuilder: (context, i) {
+                  final total = _left[i] + _right[i];
+                  final isDone = _painted[i] != null;
+                  return InkWell(
+                    onTap: () => setState(() {
+                      _activeIndex = i;
+                      _status = 'Selected tile #${i + 1}.';
+                    }),
+                    child: Card(
+                      color: _painted[i] ?? Colors.grey.shade200,
+                      shape: RoundedRectangleBorder(
+                        side: BorderSide(
+                          width: i == _activeIndex ? 4 : 1,
+                          color: i == _activeIndex ? Colors.black87 : Colors.black26,
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            '${_left[i]}+${_right[i]}=$total',
+                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                          ),
+                          if (isDone) const Icon(Icons.check_circle, size: 18),
+                        ],
+                      ),
                     ),
-                    child: Center(child: Text('${_targets[i]}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold))),
-                  ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              alignment: WrapAlignment.center,
+              children: List.generate(
+                _palette.length,
+                (i) => Chip(
+                  avatar: CircleAvatar(backgroundColor: _palette[i], radius: 8),
+                  label: Text('${i + 1}: ${_colorNames[i]}'),
                 ),
               ),
             ),
+            const SizedBox(height: 10),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: List.generate(
                 _palette.length,
                 (i) => ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: _palette[i], minimumSize: const Size(64, 52)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _palette[i],
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(68, 54),
+                  ),
                   onPressed: complete ? null : () => _pickColor(i),
-                  child: const SizedBox.shrink(),
+                  child: Text('${i + 1}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
                 ),
               ),
             ),
